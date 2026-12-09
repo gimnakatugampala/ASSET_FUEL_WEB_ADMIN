@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { photoUrl, post, signatureUrl, type Alert, type Asset, type BcEntry, type Correction, type Movement, type SignatureRole } from "../api";
+import { evidencePhotoUrl, photoUrl, post, signatureUrl, type Alert, type Asset, type BcEntry, type Correction, type Movement, type SignatureRole } from "../api";
 import { KIND_LABEL, litres, rupees, signed, target, when } from "../format";
 import { isAdmin } from "../App";
 import { Badge, ErrorBanner, Field, KV, Screen, toast, useAction, useLoad } from "../ui";
@@ -78,6 +78,7 @@ export default function MovementDetail() {
       ) : (
         <div className="card"><b>Receipt evidence · not applicable</b><p className="note">This is an internal store entry. Outside fills and deliveries show their photo here.</p></div>
       )}
+      {["receipt", "outside", "purchase", "transfer"].includes(m.kind) && <EvidenceHistory m={m} />}
       {data.corrections.map((c) => (
         <Link key={c.id} to={`/corrections/${c.id}`} className="banner warn">
           Correction {c.status}: {litres(c.original_ml)} → {litres(c.proposed_ml)} · {c.reason}
@@ -188,5 +189,55 @@ export function LinkErp() {
         <button className="btn" onClick={() => nav(-1)}>Cancel</button>
       </div>
     </Screen>
+  );
+}
+
+interface EvidenceItem { id: string; note: string; read_litres_ml: number | null; read_reference: string; read_amount_cents: number | null; has_photo: boolean; recorded_by_name: string | null; occurred_at: number; received_at: number }
+interface EvidenceAsk { id: string; note: string; status: string; requested_at: number; done_at: number | null; requested_by_name?: string }
+interface EvidenceData { original: { has_photo: boolean; no_photo_reason: string; uploaded_at: number | null }; items: EvidenceItem[]; requests: EvidenceAsk[]; reviewed_at: number | null; reviewed_by_name: string }
+
+function EvidencePhoto({ id }: { id: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let made: string | null = null;
+    evidencePhotoUrl(id).then((u) => { made = u; setUrl(u); }).catch(() => setUrl(null));
+    return () => { if (made) URL.revokeObjectURL(made); };
+  }, [id]);
+  return url ? <img className="photo" src={url} alt="Added photo" style={{ marginTop: 8 }} /> : <p className="note">Photo not on the server yet.</p>;
+}
+
+/** Figma I: the original evidence stays locked; every later photo, request and review is added, never replaced. */
+function EvidenceHistory({ m }: { m: Movement }) {
+  const { data, reload } = useLoad<EvidenceData>(`/admin/movements/${m.id}/evidence`);
+  const [note, setNote] = useState("");
+  const action = useAction();
+  if (!data) return null;
+  const admin = isAdmin();
+  const open = data.requests.find((r) => r.status === "open");
+  const run = (path: string, done: string) => action.run(async () => { await post(path, { note }); setNote(""); toast(done); await reload(); });
+  return (
+    <div className="card">
+      <b>Evidence history</b>
+      <p className="note">Photo 1 (original): {data.original.has_photo ? `received ${when(data.original.uploaded_at)}, locked` : `none${data.original.no_photo_reason ? ` · reason: ${data.original.no_photo_reason}` : ""}`}</p>
+      {data.items.map((e, i) => (
+        <div key={e.id} style={{ marginTop: 10 }}>
+          <p className="note"><b>Photo {i + 2}</b> · added {when(e.occurred_at)} by {e.recorded_by_name ?? "storekeeper"}{e.note ? ` · ${e.note}` : ""}
+            {(e.read_litres_ml != null || e.read_reference) ? ` · camera read ${[e.read_litres_ml != null ? litres(e.read_litres_ml) : null, e.read_reference ? `No. ${e.read_reference}` : null, e.read_amount_cents != null ? `Rs ${rupees(e.read_amount_cents)}` : null].filter(Boolean).join(", ")}` : ""}</p>
+          {e.has_photo ? <EvidencePhoto id={e.id} /> : <p className="note">Photo not on the server yet.</p>}
+        </div>
+      ))}
+      {data.requests.map((r) => (
+        <p key={r.id} className="note">Photo asked for {when(r.requested_at)}{r.requested_by_name ? ` by ${r.requested_by_name}` : ""}: {r.note} · {r.status === "open" ? "waiting for the storekeeper" : r.status === "done" ? `answered ${when(r.done_at)}` : r.status}</p>
+      ))}
+      {data.reviewed_at && <p className="note">Evidence reviewed {when(data.reviewed_at)} by {data.reviewed_by_name}. Litres were not changed by the review.</p>}
+      <ErrorBanner error={action.error} />
+      {admin && <>
+        <Field label="Note"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. receipt photo is blurred" /></Field>
+        <div className="actions">
+          {!open && <button className="btn" disabled={note.trim().length < 2 || action.busy} onClick={() => run(`/admin/movements/${m.id}/evidence-requests`, "Photo asked for. It shows on the store's tablet.")}>Ask for a receipt photo</button>}
+          <button className="btn primary" disabled={note.trim().length < 2 || action.busy} onClick={() => run(`/admin/movements/${m.id}/evidence-reviewed`, "Evidence marked reviewed")}>Mark evidence reviewed</button>
+        </div>
+      </>}
+    </div>
   );
 }
