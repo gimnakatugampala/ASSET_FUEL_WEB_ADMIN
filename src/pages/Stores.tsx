@@ -13,7 +13,7 @@ export default function Stores() {
   // Tanks of one location share its tablets, so they are listed together.
   const tabletsAt = (location: string) => (data ?? []).filter((x) => x.location_code === location).flatMap((x) => x.devices).filter((d) => d.active).length;
   return (
-    <Screen title="Stores, tanks and tablets" back="/setup">
+    <Screen title="Stores, tanks and tablets" back="/setup" layout="grid">
       <ErrorBanner error={error ?? action.error} />
       {data && data.length === 0 && <Empty>Add the first store. A store is a tank or barrel point that a storekeeper gives fuel from.</Empty>}
       {data?.map((s) => (
@@ -52,7 +52,7 @@ export function StoreForm() {
     nav(`/setup/stores/${s.id}`, { replace: true });
   });
   return (
-    <Screen title="Add store" back>
+    <Screen title="Add store" back layout="form">
       <Field label="Location (site)" hint={locations.length ? "" : "Add a location first in Setup › Locations"}>
         <select value={f.location_code} onChange={(e) => setF({ ...f, location_code: e.target.value, code: f.code || e.target.value, bc_location_code: f.bc_location_code || e.target.value })}>
           <option value="">Choose…</option>
@@ -122,7 +122,7 @@ export function StoreDetail() {
       {sensorKey && (
         <div className="card">
           <b>Give this key to whoever sets up the sensor</b>
-          <div className="big" style={{ fontSize: 16, wordBreak: "break-all" }}>{sensorKey}</div>
+          <div className="big key">{sensorKey}</div>
           <p className="note">Shown once. The sensor posts to /api/v1/sensor/readings with the header "Authorization: Bearer" and this key. See the server README.</p>
         </div>
       )}
@@ -165,7 +165,7 @@ function MeterReadings({ storeId }: { storeId: string }) {
   if (!data) return null;
   if (data.readings.length === 0) return <p className="note">No readings in the last 30 days.</p>;
   return (
-    <table className="readsaved meters">
+    <div className="table-wrap"><table className="readsaved meters">
       <thead><tr><th>Read at</th><th>Meter</th><th>Pumped</th><th>On slips</th><th>Gap</th></tr></thead>
       <tbody>
         {data.readings.map((r) => {
@@ -182,7 +182,7 @@ function MeterReadings({ storeId }: { storeId: string }) {
           );
         })}
       </tbody>
-    </table>
+    </table></div>
   );
 }
 

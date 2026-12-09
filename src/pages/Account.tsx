@@ -14,9 +14,9 @@ export default function Account() {
     toast("Password changed");
   });
   return (
-    <Screen title="Your account" back="/setup">
+    <Screen title="Your account" back="/setup" layout="form">
       <KV rows={[["Name", user?.name], ["Email", user?.email], ["User name", user?.username], ["Role", user?.role === "admin" ? "Admin" : "Office"]]} />
-      <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="card stack">
         <b>Change password</b>
         <Field label="Current password"><input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
         <Field label="New password" hint="At least 10 characters"><input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>

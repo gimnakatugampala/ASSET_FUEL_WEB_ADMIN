@@ -6,7 +6,7 @@ export default function Setup() {
   const user = session()?.user;
   const admin = isAdmin();
   return (
-    <Screen title="Setup" icon="setup">
+    <Screen title="Setup" icon="setup" layout="grid">
       <p className="section">Registers</p>
       <Row icon="truck" to="/setup/assets?kind=vehicle" title="Vehicles" sub="Add, switch off, QR labels" />
       <Row icon="machine" to="/setup/assets?kind=machine" title="Machines" sub="Add, switch off, QR labels" />

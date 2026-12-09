@@ -13,7 +13,7 @@ export default function People() {
   const nav = useNavigate();
   const storeCode = (id: string | null) => stores?.find((s) => s.id === id)?.code ?? "no store";
   return (
-    <Screen title="People" back="/setup">
+    <Screen title="People" back="/setup" layout="grid">
       <ErrorBanner error={error} />
       {data?.map((u) => (
         <Row key={u.id} icon="user" to={isAdmin() ? `/setup/people/${u.id}` : undefined} title={u.name}
@@ -51,7 +51,7 @@ export function PersonForm() {
     nav("/setup/people");
   });
   return (
-    <Screen title={editing ? u.name ?? "Person" : "Add person"} back>
+    <Screen title={editing ? u.name ?? "Person" : "Add person"} back layout="form">
       {!editing && (
         <Field label="Role">
           <div className="seg">{(["storekeeper", "office", "admin"] as const).map((r) => <button key={r} type="button" className={u.role === r ? "on" : ""} onClick={() => setU({ ...u, role: r })}>{ROLE[r]}</button>)}</div>

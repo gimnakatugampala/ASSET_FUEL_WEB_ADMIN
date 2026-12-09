@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { get, session } from "./api";
-import { TabBar } from "./ui";
+import { get, session, signOut } from "./api";
+import { Sidebar, TabBar } from "./ui";
 import SignIn from "./pages/SignIn";
 import Live from "./pages/Live";
 import AssetHistory from "./pages/AssetHistory";
@@ -47,10 +47,12 @@ export default function App() {
   }, [signedIn]);
 
   if (!signedIn) {
-    return <div className="app"><SignIn /></div>;
+    return <SignIn />;
   }
   return (
-    <div className="app">
+    <div className="shell">
+      <Sidebar alerts={openAlerts} user={session()?.user} onSignOut={signOut} />
+      <div className="content">
       <Routes>
         <Route path="/" element={<Navigate to="/live" replace />} />
         <Route path="/live" element={<Live />} />
@@ -85,6 +87,7 @@ export default function App() {
         <Route path="/setup/account" element={<Account />} />
         <Route path="*" element={<Navigate to="/live" replace />} />
       </Routes>
+      </div>
       <TabBar alerts={openAlerts} />
     </div>
   );

@@ -52,13 +52,13 @@ export default function SettingsPage() {
   });
   const admin = isAdmin();
   return (
-    <Screen title="Rules and slip" back="/setup">
+    <Screen title="Rules and slip" back="/setup" layout="grid">
       <ErrorBanner error={error ?? action.error} />
       {data && (
         <>
           <p className="note">Email alerts are {data.email_enabled ? "on" : "off (no mail server set)"}. Business Central check is {data.bc_enabled ? "on" : "off"}. Alert texts are {data.text_enabled ? `on (${data.text_channel === "whatsapp" ? "WhatsApp" : "SMS"})` : "off (no text provider set)"}.</p>
           {GROUPS.map(([title, fields]) => (
-            <div key={title} className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div key={title} className="card stack cell">
               <b>{title}</b>
               {fields.map(([key, label, unit]) => (
                 <Field key={key} label={label} hint={`${unit}${values[key] !== data.defaults[key] ? ` · default ${data.defaults[key]}` : ""}`}>

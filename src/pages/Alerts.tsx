@@ -27,7 +27,7 @@ export default function Alerts() {
   const corrections = items.filter((a) => a.rule === "correction_requested" && a.status === "open");
   const others = items.filter((a) => !corrections.includes(a));
   return (
-    <Screen title="Alerts" icon="bell">
+    <Screen title="Alerts" icon="bell" layout="grid">
       <Segments value={status} onChange={setStatus} options={[["open", "Needs review"], ["resolved", "Done"]]} />
       <ErrorBanner error={error} />
       {!loading && items.length === 0 && <Empty>{status === "open" ? "Nothing needs review. Good." : "No resolved alerts yet."}</Empty>}
@@ -37,9 +37,9 @@ export default function Alerts() {
           right={a.status === "open" ? <Badge kind={a.severity}>{a.severity === "high" ? "Check now" : "Review"}</Badge> : <Badge kind="ok">Done</Badge>} />
       ))}
       {corrections.map((a) => (
-        <div key={a.id} className="card" style={{ background: "var(--warn-bg)", borderColor: "#f1dfc0" }}>
+        <div key={a.id} className="card cell callout">
           <b>{a.title}</b>
-          <p className="note" style={{ color: "var(--warn-ink)" }}>{a.detail}</p>
+          <p className="note">{a.detail}</p>
           <Link className="btn" to={alertLink(a)}>Review correction</Link>
         </div>
       ))}
@@ -66,8 +66,8 @@ export function AlertReview() {
   const openBc = async () => nav(`/erp/entries/${a.bc_entry_no}`);
 
   return (
-    <Screen title={data?.rules[a.rule] ?? "Alert"} back>
-      <div className="card"><b style={{ fontSize: 17 }}>{a.title}</b><p className="note" style={{ marginTop: 6 }}>{a.detail}</p></div>
+    <Screen title={data?.rules[a.rule] ?? "Alert"} back layout="form">
+      <div className="card"><b className="card-title">{a.title}</b><p className="note">{a.detail}</p></div>
       <KV rows={[["Severity", <Badge key="s" kind={a.severity}>{a.severity}</Badge>], ["Raised", when(a.created_at)],
         ["Status", a.status === "open" ? "Needs review" : `Closed ${when(a.resolved_at)}`], ["Outcome", a.resolution]]} />
       {a.movement_id && <Link className="btn" to={`/movements/${a.movement_id}`}>Open the slip</Link>}

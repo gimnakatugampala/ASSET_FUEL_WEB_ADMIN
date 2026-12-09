@@ -13,7 +13,7 @@ export default function Stations() {
   const add = () => action.run(async () => { await post("/admin/stations", { name, branch }); setName(""); setBranch(""); toast("Station added"); await reload(); });
   const toggle = (s: Station, active: boolean) => action.run(async () => { await patch(`/admin/stations/${s.id}`, { ...s, active }); await reload(); });
   return (
-    <Screen title="Outside stations" back="/setup">
+    <Screen title="Outside stations" back="/setup" layout="grid">
       <ErrorBanner error={error ?? action.error} />
       {data?.length === 0 && <Empty>No stations yet.</Empty>}
       {data?.map((s) => (
@@ -21,7 +21,7 @@ export default function Stations() {
           right={isAdmin() ? <Switch on={s.active} label={`${s.name} active`} onChange={(v) => toggle(s, v)} /> : undefined} />
       ))}
       {isAdmin() && (
-        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="card stack">
           <b>Add a station</b>
           <Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ceypetco" /></Field>
           <Field label="Branch / town"><input value={branch} onChange={(e) => setBranch(e.target.value)} placeholder="Kandy Rd" /></Field>
@@ -51,7 +51,7 @@ function StatementCheck({ stations }: { stations: Station[] }) {
   });
   const off = (result?.matched ?? []).filter((m) => Math.abs(m.difference_ml ?? 0) > 500);
   return (
-    <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div className="card stack">
       <b>Check a station statement</b>
       <p className="note">Upload the station's bill as Excel or CSV with columns like Date, Bill No, Vehicle No, Qty (L) and Amount. Each line is matched with a receipt recorded on the tablets.</p>
       <Field label="Station">
@@ -88,7 +88,7 @@ export function Locations() {
   const update = (l: Location, change: Partial<Location>) => action.run(async () => { await patch(`/admin/locations/${l.code}`, change); await reload(); });
   const list = (data ?? []).filter((l) => !q || `${l.code} ${l.name}`.toUpperCase().includes(q.toUpperCase()));
   return (
-    <Screen title="Locations and sites" back="/setup">
+    <Screen title="Locations and sites" back="/setup" layout="grid">
       <p className="note">Sites that receive fuel in barrels appear on the tablet under "Give fuel › Site". Switch off codes like IN-TRANSIT or INV_ADJ.</p>
       <Field label="Search"><input value={q} onChange={(e) => setQ(e.target.value)} /></Field>
       <ErrorBanner error={error ?? action.error} />
@@ -98,7 +98,7 @@ export function Locations() {
           right={isAdmin() ? <Switch on={l.active && l.receives_barrels} label={`${l.code} gets barrels`} onChange={(v) => update(l, v ? { active: true, receives_barrels: true } : { receives_barrels: false })} /> : undefined} />
       ))}
       {isAdmin() && (
-        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="card stack">
           <b>Add a location by hand</b>
           <p className="note">Only if it is not in Business Central yet. Use the same code as BC.</p>
           <div className="inline">

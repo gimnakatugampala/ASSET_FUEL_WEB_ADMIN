@@ -16,7 +16,7 @@ export default function AssetHistory() {
   const withReadings = data?.movements.filter((m) => m.reading).length ?? 0;
 
   return (
-    <Screen title={data?.asset.plate ?? "Vehicle"} back>
+    <Screen title={data?.asset.plate ?? "Vehicle"} back layout="grid">
       <ErrorBanner error={error} />
       {data && (
         <>
@@ -24,7 +24,7 @@ export default function AssetHistory() {
             <Stat label="This week" value={litres(weekMl)} />
             <Stat label="Fills" value={fills} />
           </div>
-          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="chips">
             <Badge kind="neutral">{data.asset.asset_type || data.asset.kind}</Badge>
             <Ownership value={data.asset.ownership} />
             {data.asset.rental_supplier && <span className="note">{data.asset.rental_supplier}</span>}
