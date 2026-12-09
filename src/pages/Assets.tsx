@@ -65,6 +65,7 @@ export function AssetForm() {
   const [supplier, setSupplier] = useState("");
   const [tank, setTank] = useState("");
   const [home, setHome] = useState("");
+  const [card, setCard] = useState("");
   const [locations, setLocations] = useState<Location[]>([]);
   const action = useAction();
 
@@ -73,12 +74,12 @@ export function AssetForm() {
     if (!id) return;
     get<{ asset: Asset }>(`/admin/assets/${id}/history`).then(({ asset: a }) => {
       setKind(a.kind); setPlate(a.plate); setType(a.asset_type); setOwnership(a.ownership); setSupplier(a.rental_supplier);
-      setTank(a.tank_ml ? String(a.tank_ml / 1000) : ""); setHome(a.home_location_code ?? "");
+      setTank(a.tank_ml ? String(a.tank_ml / 1000) : ""); setHome(a.home_location_code ?? ""); setCard(a.fuel_card_no ?? "");
     });
   }, [id]);
 
   const save = () => action.run(async () => {
-    const body = { plate, asset_type: type, ownership, rental_supplier: supplier, tank_litres: tank ? Number(tank) : null, home_location_code: home || null };
+    const body = { plate, asset_type: type, ownership, rental_supplier: supplier, tank_litres: tank ? Number(tank) : null, home_location_code: home || null, fuel_card_no: card || null };
     const a = editing ? await patch<Asset>(`/admin/assets/${id}`, body) : await post<Asset>("/admin/assets", { ...body, kind });
     toast(editing ? "Saved" : `${a.plate} saved as ${a.code}. Print its label next.`);
     if (editing) nav(-1); else nav(`/setup/labels?kind=${a.kind}&select=${a.id}`);
@@ -117,6 +118,9 @@ export function AssetForm() {
           </select>
         </Field>
       </div>
+      <Field label="Fuel card number (if it has one)" hint="The station's fleet card. Station logins and statements find the vehicle by it.">
+        <input value={card} onChange={(e) => setCard(e.target.value.toUpperCase().replace(/[^0-9A-Z -]/g, ""))} />
+      </Field>
       <ErrorBanner error={action.error} />
       <div className="spacer" />
       <div className="actions"><button className="btn primary" disabled={plate.trim().length < 2 || action.busy} onClick={save}>{editing ? "Save" : "Save asset"}</button></div>

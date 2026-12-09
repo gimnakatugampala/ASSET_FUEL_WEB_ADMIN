@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { patch, post, request, type Location, type Station } from "../api";
-import { isoDay, litres } from "../format";
+import { isoDay, litres, when } from "../format";
 import { isAdmin } from "../App";
 import { Badge, Empty, ErrorBanner, Field, Row, Screen, Switch, toast, useAction, useLoad } from "../ui";
 
@@ -28,8 +28,27 @@ export default function Stations() {
           <button className="btn primary" disabled={name.trim().length < 2 || action.busy} onClick={add}>Add station</button>
         </div>
       )}
+      <StationFills />
       {isAdmin() && data && data.length > 0 && <StatementCheck stations={data} />}
     </Screen>
+  );
+}
+
+interface Fill { id: string; station_name: string | null; plate: string | null; card_no: string; litres_ml: number; reference: string; occurred_at: number; status: "open" | "matched" | "differs"; movement_id: string | null }
+
+/** Fills confirmed by filling station logins this week, and whether a storekeeper slip matches each. */
+function StationFills() {
+  const { data } = useLoad<Fill[]>("/admin/station-fills?days=7", 60_000);
+  if (!data || data.length === 0) return null;
+  return (
+    <>
+      <p className="section">Confirmed by stations (7 days)</p>
+      {data.map((f) => (
+        <Row key={f.id} icon="station" to={f.movement_id ? `/movements/${f.movement_id}` : undefined}
+          title={`${f.plate ?? `card ${f.card_no}`} · ${litres(f.litres_ml)}`} sub={`${f.station_name ?? ""} · receipt ${f.reference} · ${when(f.occurred_at)}`}
+          right={<Badge kind={f.status === "matched" ? "ok" : f.status === "differs" ? "high" : "pending"}>{f.status === "matched" ? "Slip matches" : f.status === "differs" ? "Differs" : "No slip yet"}</Badge>} />
+      ))}
+    </>
   );
 }
 
