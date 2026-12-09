@@ -3,8 +3,8 @@
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "") ?? "";
 const KEY = "assetfuel.session";
 
-export type Role = "admin" | "office" | "storekeeper" | "station";
-export interface User { id: string; name: string; username: string | null; email: string | null; role: Role; store_id: string | null; active: boolean; has_pin: boolean; notify_email: boolean; station_id?: string | null; phone?: string | null; notify_text?: boolean; last_seen_at: number | null }
+export type Role = "admin" | "office" | "storekeeper";
+export interface User { id: string; name: string; username: string | null; email: string | null; role: Role; store_id: string | null; active: boolean; has_pin: boolean; notify_email: boolean; phone?: string | null; notify_text?: boolean; last_seen_at: number | null }
 export interface Store { id: string; code: string; name: string; location_code: string; location_name: string; bc_location_code: string | null; fuel: string; capacity_ml: number | null; active: boolean; stock_ml?: number; has_meter?: boolean; barrel_mode?: "disposable" | "litres" | "tracked" }
 export interface MeterReading { id: string; store_id: string; store_code: string | null; reading_ml: number; note: string; recorded_by: string | null; recorded_by_name?: string; occurred_at: number; pumped_ml?: number; issued_ml?: number }
 export interface Device { id: string; name: string; letter: string; active: boolean; last_seen_at: number | null }
