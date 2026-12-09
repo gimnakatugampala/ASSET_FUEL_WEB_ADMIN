@@ -42,6 +42,7 @@ export function PersonForm() {
   const me = session()?.user.id === id;
   const save = () => action.run(async () => {
     const body = { name: u.name, email: u.email || null, store_id: keeper ? u.store_id || null : undefined, notify_email: u.notify_email,
+      ...(keeper ? {} : { phone: u.phone || null, notify_text: !!u.notify_text }),
       ...(u.password ? { password: u.password } : {}), ...(u.pin ? { pin: u.pin } : {}) };
     if (editing) await patch(`/admin/users/${id}`, { ...body, active: u.active });
     else await post("/admin/users", { ...body, role: u.role, username: keeper ? null : u.username || u.email });
@@ -77,6 +78,15 @@ export function PersonForm() {
           </Field>
           <div className="row"><div className="body"><div className="title">Email me alerts</div><div className="sub">High alerts at once, and a daily summary</div></div>
             <Switch on={!!u.notify_email} label="Email alerts" onChange={(v) => setU({ ...u, notify_email: v })} /></div>
+          {u.role === "admin" && (
+            <>
+              <Field label="Mobile number for alert texts" hint="With the country code, for example +94 77 123 4567">
+                <input type="tel" value={u.phone ?? ""} onChange={(e) => setU({ ...u, phone: e.target.value.replace(/[^0-9+ ]/g, "") })} />
+              </Field>
+              <div className="row"><div className="body"><div className="title">Text me high alerts</div><div className="sub">SMS or WhatsApp, once the company sets up a text provider</div></div>
+                <Switch on={!!u.notify_text} label="Text alerts" onChange={(v) => setU({ ...u, notify_text: v })} /></div>
+            </>
+          )}
         </>
       )}
       {editing && !me && (
