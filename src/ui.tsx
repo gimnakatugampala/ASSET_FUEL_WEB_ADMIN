@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { get } from "./api";
 
 // ---------- icons (stroke icons, 24 px) ----------
@@ -42,45 +42,108 @@ export function Icon({ name, size = 22 }: { name: keyof typeof paths | string; s
 }
 
 // ---------- layout ----------
-export function Screen({ title, back, icon = "fuel", action, children }: { title: string; back?: boolean | string; icon?: string; action?: ReactNode; children: ReactNode }) {
+/**
+ * How a page lays out its content on wider screens.
+ * grid: list rows flow into columns. form: one narrow column. detail: a reading column. wide: the full content width.
+ */
+export type Layout = "grid" | "form" | "detail" | "wide";
+
+const SECTION: [string, string][] = [["/setup", "Setup"], ["/alerts", "Alerts"], ["/counts", "Alerts"], ["/corrections", "Alerts"], ["/erp", "ERP"], ["/movements", "Live"], ["/assets", "Live"]];
+
+export function Screen({ title, back, icon = "fuel", action, layout = "detail", children }: { title: string; back?: boolean | string; icon?: string; action?: ReactNode; layout?: Layout; children: ReactNode }) {
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const section = SECTION.find(([p]) => pathname.startsWith(p))?.[1] ?? "Overview";
+  useEffect(() => { document.title = `${title} · Asset Fuel`; }, [title]);
   return (
     <>
       <header className="header">
         {back ? (
-          <button onClick={() => (typeof back === "string" ? nav(back) : nav(-1))} aria-label="Back"><Icon name="back" /></button>
+          <button className="back" onClick={() => (typeof back === "string" ? nav(back) : nav(-1))} aria-label="Back"><Icon name="back" /></button>
         ) : (
-          <span style={{ display: "flex" }}><Icon name={icon} /></span>
+          <span className="header-icon"><Icon name={icon} /></span>
         )}
-        <h1>{title}</h1>
+        <div className="header-text">
+          {section !== title && <span className="eyebrow">{section}</span>}
+          <h1>{title}</h1>
+        </div>
         {action}
       </header>
-      <main className="main">{children}</main>
+      <main className={`main ${layout}`}>{children}</main>
     </>
   );
 }
 
+const NAV: [string, string, string][] = [["/live", "live", "Live"], ["/alerts", "bell", "Alerts"], ["/erp", "erp", "ERP"], ["/setup", "setup", "Setup"]];
+const SETUP_LINKS: [string, string, string][] = [
+  ["/setup/assets?kind=vehicle", "truck", "Vehicles"], ["/setup/assets?kind=machine", "machine", "Machines"],
+  ["/setup/stores", "store", "Stores and tablets"], ["/setup/barrels", "qr", "Barrel register"], ["/setup/people", "user", "People"],
+  ["/setup/reports", "chart", "Reports"], ["/setup/settings", "sliders", "Rules and slip"],
+];
+
+function Count({ n }: { n: number }) {
+  return n > 0 ? <span className="dot">{n > 99 ? "99+" : n}</span> : null;
+}
+
+/** Bottom tabs on phones. Hidden from tablet width up, where the side bar takes over. */
 export function TabBar({ alerts }: { alerts: number }) {
-  const tab = (to: string, icon: string, label: string, badge = 0) => (
-    <NavLink to={to} className={({ isActive }) => (isActive ? "active" : "")}>
-      <Icon name={icon} />
-      {badge > 0 && <span className="dot">{badge > 99 ? "99+" : badge}</span>}
-      {label}
-    </NavLink>
-  );
   return (
-    <nav className="tabbar">
-      {tab("/live", "live", "Live")}
-      {tab("/alerts", "bell", "Alerts", alerts)}
-      {tab("/erp", "erp", "ERP")}
-      {tab("/setup", "setup", "Setup")}
+    <nav className="tabbar" aria-label="Main">
+      {NAV.map(([to, icon, label]) => (
+        <NavLink key={to} to={to} className={({ isActive }) => (isActive ? "active" : "")}>
+          <span className="tab-icon"><Icon name={icon} /><Count n={to === "/alerts" ? alerts : 0} /></span>
+          {label}
+        </NavLink>
+      ))}
     </nav>
   );
 }
 
+/** Side bar from tablet width up: an icon rail on tablets, the full bar with the Setup shortcuts on laptops. */
+export function Sidebar({ alerts, user, onSignOut }: { alerts: number; user: { name: string; role: string } | undefined; onSignOut: () => void }) {
+  const { pathname, search } = useLocation();
+  const here = pathname + search;
+  const initials = (user?.name ?? "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  return (
+    <aside className="sidebar">
+      <div className="brand">
+        <span className="brand-mark"><Icon name="fuel" size={22} /></span>
+        <span className="brand-text"><b>Asset Fuel</b><small>Admin</small></span>
+      </div>
+      <nav className="side-nav" aria-label="Main">
+        {NAV.map(([to, icon, label]) => (
+          <NavLink key={to} to={to} title={label} className={({ isActive }) => `side-link${isActive ? " active" : ""}`}>
+            <span className="side-icon"><Icon name={icon} /><Count n={to === "/alerts" ? alerts : 0} /></span>
+            <span className="side-label">{label}</span>
+            {to === "/alerts" && alerts > 0 && <span className="side-count">{alerts > 99 ? "99+" : alerts}</span>}
+          </NavLink>
+        ))}
+        <div className="side-group">
+          <span className="side-heading">Setup shortcuts</span>
+          {SETUP_LINKS.map(([to, icon, label]) => {
+            const active = to.includes("?") ? here.startsWith(to) : pathname.startsWith(to);
+            return (
+              <Link key={to} to={to} className={`side-sub${active ? " active" : ""}`}>
+                <Icon name={icon} size={18} /><span>{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+      <div className="side-user">
+        <Link to="/setup/account" className="avatar" title={user?.name}>{initials}</Link>
+        <span className="side-user-text"><b>{user?.name ?? "Signed in"}</b><small>{user?.role === "admin" ? "Admin" : "Office"}</small></span>
+        <button className="side-out" onClick={onSignOut} title="Sign out" aria-label="Sign out"><Icon name="logout" size={20} /></button>
+      </div>
+    </aside>
+  );
+}
+
 // ---------- small pieces ----------
-export function Stat({ label, value, warn }: { label: string; value: ReactNode; warn?: boolean }) {
-  return <div className={`stat${warn ? " warn" : ""}`}><small>{label}</small><b>{value}</b></div>;
+export function Stat({ label, value, warn, icon, to }: { label: string; value: ReactNode; warn?: boolean; icon?: string; to?: string }) {
+  const body = <>{icon && <span className="stat-icon"><Icon name={icon} size={18} /></span>}<small>{label}</small><b>{value}</b></>;
+  const cls = `stat${warn ? " warn" : ""}`;
+  return to ? <Link className={`${cls} link`} to={to}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 export function Badge({ kind, children }: { kind: string; children: ReactNode }) {
@@ -98,7 +161,7 @@ export function Row({ icon, title, sub, right, onClick, to, selected }: { icon?:
   return (
     <div className={`row${selected ? " selected" : ""}`} role={go ? "button" : undefined} tabIndex={go ? 0 : undefined}
       onClick={go} onKeyDown={(e) => { if (go && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); } }}>
-      {icon && <span className="icon"><Icon name={icon} /></span>}
+      {icon && <span className="icon"><Icon name={icon} size={20} /></span>}
       <div className="body"><div className="title">{title}</div>{sub && <div className="sub">{sub}</div>}</div>
       {right}
       {go && !right && <span className="chev"><Icon name="chev" size={18} /></span>}

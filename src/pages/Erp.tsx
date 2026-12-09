@@ -23,7 +23,7 @@ export default function Erp() {
   const exportXlsx = () => action.run(() => download("GET", `/admin/reports/movements.xlsx?start=${isoDay(-31)}&end=${isoDay()}`, `asset-fuel-${isoDay()}.xlsx`));
 
   return (
-    <Screen title="ERP queue" icon="erp">
+    <Screen title="ERP queue" icon="erp" layout="grid">
       <ErrorBanner error={error ?? action.error} />
       {s && (
         <div className="card">
@@ -39,15 +39,15 @@ export default function Erp() {
               <p className="note">Slips still wait here until the office links the BC document number by hand. See server/README.md to switch on the automatic check.</p>
             </>
           )}
-          {s.enabled && isAdmin() && <button className="btn small" disabled={action.busy} onClick={sync} style={{ marginTop: 8 }}>{action.busy ? "Reading BC…" : "Read BC now"}</button>}
+          {s.enabled && isAdmin() && <button className="btn small" disabled={action.busy} onClick={sync}>{action.busy ? "Reading BC…" : "Read BC now"}</button>}
         </div>
       )}
       <Segments value={tab} onChange={setTab} options={[["waiting", `Awaiting ${s ? s.waiting : ""}`], ["posted", "Posted"], ["missing", `In BC, not in app ${s ? s.missing_in_app : ""}`],
         ...(s?.purchase_orders ? [["orders", "Open POs"] as ["orders", string]] : [])]} />
       {data && tab === "waiting" && (data.waiting.length ? data.waiting.map((m) => (
-        <div key={m.id}>
+        <div key={m.id} className="cell stack">
           <MovementRow m={m} erp />
-          {m.bc_draft && <p className="note" style={{ margin: "-4px 0 8px 12px" }}>{m.bc_draft.status === "written" ? `Draft line ${m.bc_draft.line_no} is in BC, waiting to be posted.` : `Draft line not written: ${m.bc_draft.error}`}</p>}
+          {m.bc_draft && <p className="note draft-note">{m.bc_draft.status === "written" ? `Draft line ${m.bc_draft.line_no} is in BC, waiting to be posted.` : `Draft line not written: ${m.bc_draft.error}`}</p>}
         </div>
       )) : <Empty>Every slip is posted.</Empty>)}
       {data && tab === "orders" && ((data.expected_deliveries ?? []).length ? (data.expected_deliveries ?? []).map((d) => (
@@ -85,7 +85,7 @@ export function LinkBcEntry() {
     nav("/erp");
   });
   return (
-    <Screen title="Link BC entry" back>
+    <Screen title="Link BC entry" back layout="grid">
       <KV rows={[["BC document", entry.document_no], ["External doc. no.", entry.external_document_no || "(empty)"], ["Litres", litres(Math.abs(entry.quantity_ml))],
         ["Location", entry.location_code], ["Posting date", entry.posting_date], ["Type", entry.entry_type]]} />
       <p className="note">Pick the tablet slip this BC entry belongs to. Closest litres first. If there is none, fuel may have been issued without the tablet: keep the alert open and ask the store.</p>

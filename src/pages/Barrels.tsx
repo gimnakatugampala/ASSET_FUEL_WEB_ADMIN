@@ -34,7 +34,7 @@ export default function Barrels() {
     await reload();
   });
   return (
-    <Screen title="Barrel register" back="/setup">
+    <Screen title="Barrel register" back="/setup" layout="grid">
       <ErrorBanner error={error ?? action.error} />
       <p className="note">For stores set to "QR tracked" barrels. Each barrel's QR names the barrel, not the fuel in it. A lost barrel needs your approval and never changes fuel stock.</p>
       {data && data.length === 0 && <Empty>No barrels yet.</Empty>}

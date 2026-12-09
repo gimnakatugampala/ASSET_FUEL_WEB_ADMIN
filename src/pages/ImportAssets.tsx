@@ -13,20 +13,20 @@ export default function ImportAssets() {
     setResult(await request("POST", "/admin/assets/import", form));
   });
   return (
-    <Screen title="Import from Excel" back="/setup">
+    <Screen title="Import from Excel" back="/setup" layout="form">
       <div className="card">
         <b>1. Get the template</b>
         <p className="note">Columns: Plate, Kind (Vehicle or Machine), Type, Ownership (Company or Rented), Rental supplier, Tank litres, Home location. Only Plate is required. A plate that already exists is updated, not added twice.</p>
         <button className="btn small" onClick={() => action.run(() => download("GET", "/admin/assets/template.xlsx", "asset-fuel-vehicles-template.xlsx"))}>Download template</button>
       </div>
-      <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="card stack">
         <b>2. Upload the filled file</b>
         <Field label="Excel (.xlsx) or CSV, up to 5 MB"><input type="file" accept=".xlsx,.csv" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setResult(null); }} /></Field>
         <button className="btn primary" disabled={!file || action.busy} onClick={upload}>{action.busy ? "Importing…" : "Import"}</button>
       </div>
       <ErrorBanner error={action.error} />
       {result && (
-        <div className="banner info" style={{ flexDirection: "column", alignItems: "flex-start" }}>
+        <div className="banner info column">
           <b>{result.created} added, {result.updated} updated.</b>
           {result.problems.map((p) => <span key={p}>{p}</span>)}
           <Link to="/setup/labels">Print their QR labels →</Link>

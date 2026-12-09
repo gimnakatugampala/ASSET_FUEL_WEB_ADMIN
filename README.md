@@ -1,6 +1,6 @@
 # Asset Fuel admin web app
 
-A phone-first web app for admins and the office. It has four tabs, **Live**, **Alerts**, **ERP** and **Setup**, and follows Figma group C (Admin phone), group F (Setup · QR labels) and the Pilot frames. It talks to the server only through `/api/v1`.
+A web app for admins and the office that fits any screen, from a phone to a wide desktop monitor. It has four tabs, **Live**, **Alerts**, **ERP** and **Setup**, and follows Figma group C (Admin phone), group F (Setup · QR labels) and the Pilot frames. It talks to the server only through `/api/v1`.
 
 The server (backend) is the same one the tablets use. It lives in the main Asset Fuel repository, [gimnakatugampala/ASSET_FUEL](https://github.com/gimnakatugampala/ASSET_FUEL), in its `server/` folder. This repository holds only the admin web app. It moved here from `admin-web/` in that repository on 9 Dec 2026, with its history.
 
@@ -31,6 +31,18 @@ npm run build        # type check and build into dist/
 - From any static host, with `VITE_API_BASE` set at build time.
 
 On phones, "Add to Home screen" installs it like an app.
+
+## Screen sizes
+
+The same pages adapt to the screen. All the layout rules are in `src/styles.css`.
+
+| Width | Navigation | Content |
+|---|---|---|
+| Phone, under 768 px | Green header and bottom tabs | One column. Wide tables scroll sideways |
+| Tablet and small laptop, 768 to 1199 px | Icon rail on the left | Lists in one or two columns |
+| Laptop and desktop, 1200 px and up | Full side bar with Setup shortcuts and the signed-in user | Lists in two or three columns. Entry details in two columns. Forms in one narrow column |
+
+Each page picks its layout with `<Screen layout="grid" | "form" | "detail" | "wide">`. On a `grid` page, list rows (and anything with the `cell` class) flow into columns, and every other element spans the full width. The Inter font is bundled with the app, so it also looks right without internet.
 
 ## What each role sees
 

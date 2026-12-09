@@ -8,7 +8,7 @@ export default function Health() {
   const link = (i: HealthItem) =>
     i.store_id ? `/setup/stores/${i.store_id}` : i.user_id ? `/setup/people/${i.user_id}` : i.kind === "no_label" ? "/setup/labels" : undefined;
   return (
-    <Screen title="Register health" back="/setup">
+    <Screen title="Register health" back="/setup" layout="grid">
       <ErrorBanner error={error} />
       {data && data.items.length === 0 && <Empty>All good: every store counted on time, every vehicle labelled, every tablet in touch.</Empty>}
       {data?.items.map((i, n) => (

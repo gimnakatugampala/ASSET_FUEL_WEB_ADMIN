@@ -30,7 +30,7 @@ export default function Reports() {
   });
 
   return (
-    <Screen title="Reports" back="/setup">
+    <Screen title="Reports" back="/setup" layout="grid">
       <div className="inline">
         <Field label="From"><input type="date" value={start} max={end} onChange={(e) => setStart(e.target.value)} /></Field>
         <Field label="To"><input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} /></Field>

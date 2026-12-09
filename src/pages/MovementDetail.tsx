@@ -26,7 +26,9 @@ export default function MovementDetail() {
   const scan = { qr: "QR scanned", digits: "Typed plate digits", list: "Picked from list" }[m.scan_method] ?? "";
 
   return (
-    <Screen title="Movement" back>
+    <Screen title={m.slip_no || "Movement"} back layout="wide">
+      <div className="split">
+      <div className="col">
       <KV rows={[
         ["Slip", m.slip_no],
         ["Type", KIND_LABEL[m.kind]],
@@ -75,15 +77,6 @@ export default function MovementDetail() {
       {m.erp_status === "pending" && ["issue", "receipt", "outside", "adjustment"].includes(m.kind) && (
         <Link className="btn primary" to={`/movements/${m.id}/link`}>Link ERP document</Link>
       )}
-      {["issue", "receipt", "outside", "purchase", "transfer"].includes(m.kind) && <Signatures m={m} />}
-      {m.has_photo ? (
-        <div className="card"><b>Receipt photo</b>{photo ? <img className="photo" src={photo} alt="Receipt" style={{ marginTop: 8 }} /> : <p className="note">Loading photo…</p>}</div>
-      ) : (m.kind === "receipt" || m.kind === "outside" || m.kind === "purchase") ? (
-        <div className="card"><b>No photo</b><p className="note">The photo has not reached the server yet, or none was taken.</p></div>
-      ) : (
-        <div className="card"><b>Receipt evidence · not applicable</b><p className="note">This is an internal store entry. Outside fills and deliveries show their photo here.</p></div>
-      )}
-      {["receipt", "outside", "purchase", "transfer"].includes(m.kind) && <EvidenceHistory m={m} />}
       {data.corrections.map((c) => (
         <Link key={c.id} to={`/corrections/${c.id}`} className="banner warn">
           Correction {c.status}: {litres(c.original_ml)} → {litres(c.proposed_ml)} · {c.reason}
@@ -100,7 +93,20 @@ export default function MovementDetail() {
       {data.adjustments.map((a) => (
         <p key={a.id} className="note">{a.slip_no}: {a.note}</p>
       ))}
+      </div>
+      <div className="col">
+      {["issue", "receipt", "outside", "purchase", "transfer"].includes(m.kind) && <Signatures m={m} />}
+      {m.has_photo ? (
+        <div className="card"><b>Receipt photo</b>{photo ? <img className="photo" src={photo} alt="Receipt" /> : <p className="note">Loading photo…</p>}</div>
+      ) : (m.kind === "receipt" || m.kind === "outside" || m.kind === "purchase") ? (
+        <div className="card"><b>No photo</b><p className="note">The photo has not reached the server yet, or none was taken.</p></div>
+      ) : (
+        <div className="card"><b>Receipt evidence · not applicable</b><p className="note">This is an internal store entry. Outside fills and deliveries show their photo here.</p></div>
+      )}
+      {["receipt", "outside", "purchase", "transfer"].includes(m.kind) && <EvidenceHistory m={m} />}
       {isAdmin() || <p className="note">Office accounts can link ERP documents. Approvals need an admin.</p>}
+      </div>
+      </div>
     </Screen>
   );
 }
@@ -117,14 +123,14 @@ function ReadVsSaved({ m, text }: { m: Movement; text: string }) {
   return (
     <div className="card">
       <b>Read from the receipt</b>
-      <table className="readsaved">
+      <div className="table-wrap"><table className="readsaved">
         <thead><tr><th></th><th>Camera read</th><th>Saved</th></tr></thead>
         <tbody>
           {rows.map(([label, read, saved]) => (
             <tr key={label} className={read !== "–" && read !== saved ? "changed" : ""}><td>{label}</td><td>{read}</td><td>{saved}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       {text && <button className="link" onClick={() => setOpen(!open)}>{open ? "Hide" : "Show"} the text the camera read</button>}
       {open && <pre className="ocr">{text}</pre>}
     </div>
@@ -173,7 +179,7 @@ export function LinkErp() {
   const { data, error } = useLoad<Detail>(`/admin/movements/${id}`);
   const [doc, setDoc] = useState("");
   const action = useAction();
-  if (!data) return <Screen title="Link ERP document" back><ErrorBanner error={error} /></Screen>;
+  if (!data) return <Screen title="Link ERP document" back layout="form"><ErrorBanner error={error} /></Screen>;
   const m = data.movement;
   const save = (notNeeded: boolean) => action.run(async () => {
     await post(`/admin/movements/${m.id}/erp`, notNeeded ? { not_needed: true, note: "Not needed in BC" } : { document_no: doc });
@@ -181,7 +187,7 @@ export function LinkErp() {
     nav(-1);
   });
   return (
-    <Screen title="Link ERP document" back>
+    <Screen title="Link ERP document" back layout="form">
       <KV rows={[["Record", m.slip_no], ["Litres", litres(m.litres_ml)], ["Asset", target(m)]]} />
       <ErrorBanner error={action.error} />
       <Field label="Business Central document no." hint="Posting in Business Central stays with the office. This only links the number.">
@@ -208,7 +214,7 @@ function EvidencePhoto({ id }: { id: string }) {
     evidencePhotoUrl(id).then((u) => { made = u; setUrl(u); }).catch(() => setUrl(null));
     return () => { if (made) URL.revokeObjectURL(made); };
   }, [id]);
-  return url ? <img className="photo" src={url} alt="Added photo" style={{ marginTop: 8 }} /> : <p className="note">Photo not on the server yet.</p>;
+  return url ? <img className="photo" src={url} alt="Added photo" /> : <p className="note">Photo not on the server yet.</p>;
 }
 
 /** Figma I: the original evidence stays locked; every later photo, request and review is added, never replaced. */
@@ -225,7 +231,7 @@ function EvidenceHistory({ m }: { m: Movement }) {
       <b>Evidence history</b>
       <p className="note">Photo 1 (original): {data.original.has_photo ? `received ${when(data.original.uploaded_at)}, locked` : `none${data.original.no_photo_reason ? ` · reason: ${data.original.no_photo_reason}` : ""}`}</p>
       {data.items.map((e, i) => (
-        <div key={e.id} style={{ marginTop: 10 }}>
+        <div key={e.id} className="evidence-item">
           <p className="note"><b>Photo {i + 2}</b> · added {when(e.occurred_at)} by {e.recorded_by_name ?? "storekeeper"}{e.note ? ` · ${e.note}` : ""}
             {(e.read_litres_ml != null || e.read_reference) ? ` · camera read ${[e.read_litres_ml != null ? litres(e.read_litres_ml) : null, e.read_reference ? `No. ${e.read_reference}` : null, e.read_amount_cents != null ? `Rs ${rupees(e.read_amount_cents)}` : null].filter(Boolean).join(", ")}` : ""}</p>
           {e.has_photo ? <EvidencePhoto id={e.id} /> : <p className="note">Photo not on the server yet.</p>}

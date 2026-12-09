@@ -28,7 +28,7 @@ export default function Assets() {
   });
 
   return (
-    <Screen title="Setup" back="/setup">
+    <Screen title={kind === "vehicle" ? "Vehicles" : "Machines"} back="/setup" layout="grid">
       <Segments value={kind} onChange={(k) => setParams({ kind: k })} options={[["vehicle", "Vehicles"], ["machine", "Machines"]]} />
       <p className="note">{all.length} {kind === "vehicle" ? "vehicles" : "machines"} · {all.filter((a) => a.ownership === "company").length} company · {all.filter((a) => a.ownership === "rented").length} rented</p>
       <Segments value={filter} onChange={setFilter} options={[["all", "All"], ["company", "Company"], ["rented", "Rented"], ["inactive", "Inactive"]]} />
@@ -86,7 +86,7 @@ export function AssetForm() {
   });
 
   return (
-    <Screen title={editing ? "Edit" : kind === "vehicle" ? "Add vehicle" : "Add machine"} back>
+    <Screen title={editing ? "Edit" : kind === "vehicle" ? "Add vehicle" : "Add machine"} back layout="form">
       {!editing && (
         <Field label="Asset category">
           <div className="choice">
@@ -144,7 +144,7 @@ export function Labels() {
     reload();
   });
   return (
-    <Screen title="Print QR labels" back>
+    <Screen title="Print QR labels" back layout="grid">
       <Segments value={kind} onChange={setKind} options={[["vehicle", "Vehicles"], ["machine", "Machines"]]} />
       <p className="note"><b>{selected.size} selected</b> · {list.length} available. One label per asset. Reprinting never makes a new code.</p>
       <ErrorBanner error={error ?? action.error} />
