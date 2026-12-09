@@ -1,16 +1,17 @@
 # Asset Fuel admin web app
 
-A phone-first web app for admins and the office. It has four tabs, **Live**, **Alerts**, **ERP** and **Setup**, and follows Figma group C (Admin phone), group F (Setup · QR labels) and the Pilot frames. It is a separate project from the server and talks to the server only through `/api/v1`.
+A phone-first web app for admins and the office. It has four tabs, **Live**, **Alerts**, **ERP** and **Setup**, and follows Figma group C (Admin phone), group F (Setup · QR labels) and the Pilot frames. It talks to the server only through `/api/v1`.
+
+The server (backend) is the same one the tablets use. It lives in the main Asset Fuel repository, [gimnakatugampala/ASSET_FUEL](https://github.com/gimnakatugampala/ASSET_FUEL), in its `server/` folder. This repository holds only the admin web app. It moved here from `admin-web/` in that repository on 9 Dec 2026, with its history.
 
 ## Run it on a PC
 
 ```powershell
-cd admin-web
 npm install
 npm run dev          # http://localhost:5173, API calls go to the server on http://localhost:8080
 ```
 
-Start the server first (see `server/README.md`). When the server runs on another machine, create `.env.local` with:
+Start the server first (see `server/README.md` in the ASSET_FUEL repository). When the server runs on another machine, create `.env.local` with:
 
 ```
 VITE_API_BASE=https://fuel.yourcompany.lk
