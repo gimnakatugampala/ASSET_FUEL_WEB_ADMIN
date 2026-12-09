@@ -5,7 +5,7 @@ import { ago } from "../format";
 import { isAdmin } from "../App";
 import { Badge, ErrorBanner, Field, Row, Screen, Switch, toast, useAction, useLoad } from "../ui";
 
-const ROLE = { admin: "Admin", office: "Office", storekeeper: "Storekeeper", station: "Filling station" };
+const ROLE = { admin: "Admin", office: "Office", storekeeper: "Storekeeper" };
 
 export default function People() {
   const { data, error } = useLoad<User[]>("/admin/users");
@@ -17,11 +17,11 @@ export default function People() {
       <ErrorBanner error={error} />
       {data?.map((u) => (
         <Row key={u.id} icon="user" to={isAdmin() ? `/setup/people/${u.id}` : undefined} title={u.name}
-          sub={u.role === "station" ? `${u.username} · station login · last sign-in ${ago(u.last_seen_at)}` : u.role === "storekeeper" ? `${storeCode(u.store_id)} · ${u.has_pin ? "PIN set" : "no PIN"}` : `${u.email ?? u.username} · last sign-in ${ago(u.last_seen_at)}`}
+          sub={u.role === "storekeeper" ? `${storeCode(u.store_id)} · ${u.has_pin ? "PIN set" : "no PIN"}` : `${u.email ?? u.username} · last sign-in ${ago(u.last_seen_at)}`}
           right={<Badge kind={u.active ? (u.role === "admin" ? "posted" : "neutral") : "high"}>{u.active ? ROLE[u.role] : "Off"}</Badge>} />
       ))}
       {isAdmin() && <div className="actions"><button className="btn primary" onClick={() => nav("/setup/people/new")}>Add person</button></div>}
-      <p className="note">Storekeepers sign in on the tablet by tapping their name and typing their PIN. They have no password. Filling station logins open this web app on a phone and see only their fill page.</p>
+      <p className="note">Storekeepers sign in on the tablet by tapping their name and typing their PIN. They have no password.</p>
     </Screen>
   );
 }
@@ -30,12 +30,11 @@ export function PersonForm() {
   const { id } = useParams();
   const nav = useNavigate();
   const [stores, setStores] = useState<Store[]>([]);
-  const [stations, setStations] = useState<{ id: string; name: string; branch: string }[]>([]);
   const [u, setU] = useState<Partial<User> & { password?: string; pin?: string }>({ role: "storekeeper", active: true, notify_email: true });
   const action = useAction();
   const editing = !!id;
   useEffect(() => { get<Store[]>("/admin/stores").then(setStores).catch(() => undefined); }, []);
-  useEffect(() => { get<{ id: string; name: string; branch: string }[]>("/admin/stations").then(setStations).catch(() => undefined); }, []);
+
   useEffect(() => {
     if (!id) return;
     get<User[]>("/admin/users").then((all) => { const f = all.find((x) => x.id === id); if (f) setU(f); });
@@ -45,7 +44,6 @@ export function PersonForm() {
   const save = () => action.run(async () => {
     const body = { name: u.name, email: u.email || null, store_id: keeper ? u.store_id || null : undefined, notify_email: u.notify_email,
       ...(keeper ? {} : { phone: u.phone || null, notify_text: !!u.notify_text }),
-      ...(u.role === "station" ? { station_id: u.station_id || null, notify_email: false } : {}),
       ...(u.password ? { password: u.password } : {}), ...(u.pin ? { pin: u.pin } : {}) };
     if (editing) await patch(`/admin/users/${id}`, { ...body, active: u.active });
     else await post("/admin/users", { ...body, role: u.role, username: keeper ? null : u.username || u.email });
@@ -56,7 +54,7 @@ export function PersonForm() {
     <Screen title={editing ? u.name ?? "Person" : "Add person"} back>
       {!editing && (
         <Field label="Role">
-          <div className="seg">{(["storekeeper", "office", "admin", "station"] as const).map((r) => <button key={r} type="button" className={u.role === r ? "on" : ""} onClick={() => setU({ ...u, role: r })}>{ROLE[r]}</button>)}</div>
+          <div className="seg">{(["storekeeper", "office", "admin"] as const).map((r) => <button key={r} type="button" className={u.role === r ? "on" : ""} onClick={() => setU({ ...u, role: r })}>{ROLE[r]}</button>)}</div>
         </Field>
       )}
       <Field label="Name" hint={keeper ? "As the storekeeper wants to see it on the tablet" : undefined}><input value={u.name ?? ""} onChange={(e) => setU({ ...u, name: e.target.value })} /></Field>
@@ -74,21 +72,13 @@ export function PersonForm() {
         </>
       ) : (
         <>
-          {u.role === "station" && (
-            <Field label="Filling station" hint="The attendant sees only this page: find a company vehicle, type the litres and receipt number.">
-              <select value={u.station_id ?? ""} onChange={(e) => setU({ ...u, station_id: e.target.value || null })}>
-                <option value="">Choose…</option>
-                {stations.map((s) => <option key={s.id} value={s.id}>{s.name}{s.branch ? ` · ${s.branch}` : ""}</option>)}
-              </select>
-            </Field>
-          )}
-          <Field label={u.role === "station" ? "Email (optional)" : "Work email"}><input type="email" value={u.email ?? ""} onChange={(e) => setU({ ...u, email: e.target.value })} /></Field>
+          <Field label="Work email"><input type="email" value={u.email ?? ""} onChange={(e) => setU({ ...u, email: e.target.value })} /></Field>
           {!editing && <Field label="User name" hint="Leave empty to use the email"><input value={u.username ?? ""} onChange={(e) => setU({ ...u, username: e.target.value })} /></Field>}
           <Field label={editing ? "New password (leave empty to keep)" : "Password"} hint="At least 10 characters">
             <input type="password" autoComplete="new-password" value={u.password ?? ""} onChange={(e) => setU({ ...u, password: e.target.value })} />
           </Field>
-          {u.role !== "station" && <div className="row"><div className="body"><div className="title">Email me alerts</div><div className="sub">High alerts at once, and a daily summary</div></div>
-            <Switch on={!!u.notify_email} label="Email alerts" onChange={(v) => setU({ ...u, notify_email: v })} /></div>}
+          <div className="row"><div className="body"><div className="title">Email me alerts</div><div className="sub">High alerts at once, and a daily summary</div></div>
+            <Switch on={!!u.notify_email} label="Email alerts" onChange={(v) => setU({ ...u, notify_email: v })} /></div>
           {u.role === "admin" && (
             <>
               <Field label="Mobile number for alert texts" hint="With the country code, for example +94 77 123 4567">

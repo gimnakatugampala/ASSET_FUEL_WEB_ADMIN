@@ -21,7 +21,6 @@ import SettingsPage from "./pages/Settings";
 import Reports from "./pages/Reports";
 import ImportAssets from "./pages/ImportAssets";
 import Account from "./pages/Account";
-import StationFills from "./pages/StationFills";
 
 export function isAdmin(): boolean {
   return session()?.user.role === "admin";
@@ -37,23 +36,18 @@ export default function App() {
     return () => window.removeEventListener("assetfuel:session", update);
   }, []);
 
-  const station = signedIn && session()?.user.role === "station";
-
   useEffect(() => {
-    if (!signedIn || station) return;
+    if (!signedIn) return;
     const load = () => get<{ alerts_open: Record<string, number> }>("/admin/dashboard")
       .then((d) => setOpenAlerts(d.alerts_open.high + d.alerts_open.medium))
       .catch(() => undefined);
     load();
     const timer = setInterval(() => { if (!document.hidden) load(); }, 60_000);
     return () => clearInterval(timer);
-  }, [signedIn, station]);
+  }, [signedIn]);
 
   if (!signedIn) {
     return <div className="app"><SignIn /></div>;
-  }
-  if (station) {
-    return <StationFills />;
   }
   return (
     <div className="app">

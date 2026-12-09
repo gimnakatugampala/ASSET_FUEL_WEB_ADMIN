@@ -118,7 +118,7 @@ export function AssetForm() {
           </select>
         </Field>
       </div>
-      <Field label="Fuel card number (if it has one)" hint="The station's fleet card. Station logins and statements find the vehicle by it.">
+      <Field label="Fuel card number (if it has one)" hint="The station fleet card, if it has one. Station statements name the vehicle by it.">
         <input value={card} onChange={(e) => setCard(e.target.value.toUpperCase().replace(/[^0-9A-Z -]/g, ""))} />
       </Field>
       <ErrorBanner error={action.error} />
