@@ -20,7 +20,15 @@ export interface Alert { id: string; rule: string; severity: "high" | "medium" |
 export interface Count { id: string; slip_no: string; store_id: string; store_code: string | null; store_name?: string; expected_ml: number; counted_ml: number; difference_ml: number; note: string; status: string; occurred_at: number; decision_reason: string; server_stock_ml: number; counted_by_name?: string | null }
 export interface Correction { id: string; movement_id: string; slip_no: string | null; original_ml: number | null; proposed_ml: number; reason: string; status: string; requested_at: number; decision_note: string; requested_by_name?: string | null; effective_ml?: number; movement: Movement }
 export interface BcEntry { entry_no: number; posting_date: string; entry_type: string; document_no: string; external_document_no: string; description: string; location_code: string; quantity_ml: number; movement_id: string | null; match: string }
-export interface ErpStatus { enabled: boolean; go_live: string | null; last_run_at: number | null; last_ok_at: number | null; last_error: string; waiting: number; missing_in_app: number }
+export interface ErpStatus {
+  enabled: boolean; go_live: string | null; last_run_at: number | null; last_ok_at: number | null; last_error: string; waiting: number; missing_in_app: number;
+  purchase_orders?: boolean; drafts?: boolean; drafts_written?: number; drafts_failed?: number; draft_batch?: string;
+}
+export interface ExpectedDelivery {
+  id: string; document_no: string; line_no: number; vendor: string; location_code: string; store_id: string | null; store_code: string | null;
+  outstanding_ml: number; expected_date: string; status: "open" | "received" | "closed"; movement_id: string | null; fetched_at: number | null;
+}
+export interface BcDraftState { status: "written" | "failed"; line_no: number; error: string }
 export interface Dashboard { stores: DashStore[]; outside_today_ml: number; alerts_open: Record<"high" | "medium" | "low", number>; counts_waiting: number; corrections_waiting: number; recent: Movement[]; erp: ErpStatus }
 
 export class ApiError extends Error {
