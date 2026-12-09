@@ -3,7 +3,7 @@ import { put } from "../api";
 import { isAdmin } from "../App";
 import { ErrorBanner, Field, Screen, toast, useAction, useLoad } from "../ui";
 
-interface SettingsData { values: Record<string, string>; defaults: Record<string, string>; email_enabled: boolean; bc_enabled: boolean }
+interface SettingsData { values: Record<string, string>; defaults: Record<string, string>; email_enabled: boolean; bc_enabled: boolean; text_enabled?: boolean; text_channel?: string }
 
 const TEXT = ["quick_litres", "slip_company_name", "slip_company_address"];
 
@@ -56,7 +56,7 @@ export default function SettingsPage() {
       <ErrorBanner error={error ?? action.error} />
       {data && (
         <>
-          <p className="note">Email alerts are {data.email_enabled ? "on" : "off (no mail server set)"}. Business Central check is {data.bc_enabled ? "on" : "off"}.</p>
+          <p className="note">Email alerts are {data.email_enabled ? "on" : "off (no mail server set)"}. Business Central check is {data.bc_enabled ? "on" : "off"}. Alert texts are {data.text_enabled ? `on (${data.text_channel === "whatsapp" ? "WhatsApp" : "SMS"})` : "off (no text provider set)"}.</p>
           {GROUPS.map(([title, fields]) => (
             <div key={title} className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <b>{title}</b>

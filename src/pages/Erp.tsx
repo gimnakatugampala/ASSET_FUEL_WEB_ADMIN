@@ -1,22 +1,23 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { download, post, type BcEntry, type ErpStatus, type Movement } from "../api";
+import { download, post, type BcDraftState, type BcEntry, type ErpStatus, type ExpectedDelivery, type Movement } from "../api";
 import { ago, isoDay, litres, target, when } from "../format";
 import { isAdmin } from "../App";
 import { Badge, Empty, ErrorBanner, KV, Row, Screen, Segments, toast, useAction, useLoad } from "../ui";
 import { MovementRow } from "./rows";
 
-interface ErpData { status: ErpStatus; waiting: Movement[]; posted: Movement[]; missing_in_app: BcEntry[] }
+interface ErpData { status: ErpStatus; waiting: (Movement & { bc_draft?: BcDraftState | null })[]; posted: Movement[]; missing_in_app: BcEntry[]; expected_deliveries?: ExpectedDelivery[] }
 
 export default function Erp() {
-  const [tab, setTab] = useState<"waiting" | "posted" | "missing">("waiting");
+  const [tab, setTab] = useState<"waiting" | "posted" | "missing" | "orders">("waiting");
   const { data, error, reload } = useLoad<ErpData>("/admin/erp", 60_000);
   const action = useAction();
   const s = data?.status;
 
   const sync = () => action.run(async () => {
-    const r = await post<{ ok: boolean; error?: string; entries_added?: number }>("/admin/erp/sync");
-    toast(r.ok ? `Read ${r.entries_added ?? 0} new BC entries` : `BC: ${r.error}`);
+    const r = await post<{ ok: boolean; error?: string; entries_added?: number; drafts?: { written: number; failed: number } }>("/admin/erp/sync");
+    const drafts = r.drafts ? `, ${r.drafts.written} draft lines written${r.drafts.failed ? `, ${r.drafts.failed} failed` : ""}` : "";
+    toast(r.ok ? `Read ${r.entries_added ?? 0} new BC entries${drafts}` : `BC: ${r.error}`);
     await reload();
   });
   const exportXlsx = () => action.run(() => download("GET", `/admin/reports/movements.xlsx?start=${isoDay(-31)}&end=${isoDay()}`, `asset-fuel-${isoDay()}.xlsx`));
@@ -28,8 +29,9 @@ export default function Erp() {
         <div className="card">
           {s.enabled ? (
             <>
-              <b>Business Central {s.last_error ? "needs attention" : "connected (read only)"}</b>
+              <b>Business Central {s.last_error ? "needs attention" : s.drafts ? "connected (draft lines on)" : "connected (read only)"}</b>
               <p className="note">{s.last_error ? s.last_error : `Last read ${ago(s.last_ok_at)}.`} {s.go_live ? `Checks from ${s.go_live}.` : ""}</p>
+              {s.drafts && <p className="note">New slips are added as unposted lines in journal {s.draft_batch}: {s.drafts_written ?? 0} written{s.drafts_failed ? `, ${s.drafts_failed} failed (they are tried again)` : ""}. Check and post them in BC.</p>}
             </>
           ) : (
             <>
@@ -40,8 +42,19 @@ export default function Erp() {
           {s.enabled && isAdmin() && <button className="btn small" disabled={action.busy} onClick={sync} style={{ marginTop: 8 }}>{action.busy ? "Reading BC…" : "Read BC now"}</button>}
         </div>
       )}
-      <Segments value={tab} onChange={setTab} options={[["waiting", `Awaiting ${s ? s.waiting : ""}`], ["posted", "Posted"], ["missing", `In BC, not in app ${s ? s.missing_in_app : ""}`]]} />
-      {data && tab === "waiting" && (data.waiting.length ? data.waiting.map((m) => <MovementRow key={m.id} m={m} erp />) : <Empty>Every slip is posted.</Empty>)}
+      <Segments value={tab} onChange={setTab} options={[["waiting", `Awaiting ${s ? s.waiting : ""}`], ["posted", "Posted"], ["missing", `In BC, not in app ${s ? s.missing_in_app : ""}`],
+        ...(s?.purchase_orders ? [["orders", "Open POs"] as ["orders", string]] : [])]} />
+      {data && tab === "waiting" && (data.waiting.length ? data.waiting.map((m) => (
+        <div key={m.id}>
+          <MovementRow m={m} erp />
+          {m.bc_draft && <p className="note" style={{ margin: "-4px 0 8px 12px" }}>{m.bc_draft.status === "written" ? `Draft line ${m.bc_draft.line_no} is in BC, waiting to be posted.` : `Draft line not written: ${m.bc_draft.error}`}</p>}
+        </div>
+      )) : <Empty>Every slip is posted.</Empty>)}
+      {data && tab === "orders" && ((data.expected_deliveries ?? []).length ? (data.expected_deliveries ?? []).map((d) => (
+        <Row key={d.id} icon="erp" to={d.movement_id ? `/movements/${d.movement_id}` : undefined} title={`PO ${d.document_no}`}
+          sub={`${litres(d.outstanding_ml)} to come · ${d.store_code ?? `${d.location_code} (no store)`}${d.vendor ? ` · ${d.vendor}` : ""}${d.expected_date ? ` · expected ${d.expected_date}` : ""}`}
+          right={<Badge kind={d.status === "received" ? "ok" : "pending"}>{d.status === "received" ? "Received in app" : "Open"}</Badge>} />
+      )) : <Empty>No open diesel purchase orders in BC.</Empty>)}
       {data && tab === "posted" && (data.posted.length ? data.posted.map((m) => <MovementRow key={m.id} m={m} erp />) : <Empty>Nothing posted yet.</Empty>)}
       {data && tab === "missing" && (data.missing_in_app.length ? data.missing_in_app.map((e) => (
         <Row key={e.entry_no} icon="erp" to={`/erp/entries/${e.entry_no}`} title={e.document_no}

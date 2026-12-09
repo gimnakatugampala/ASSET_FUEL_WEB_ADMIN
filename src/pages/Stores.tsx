@@ -79,13 +79,19 @@ export function StoreDetail() {
   const { id } = useParams();
   const { data, error, reload } = useLoad<StoreWithDevices[]>("/admin/stores");
   const [code, setCode] = useState<{ code: string; expires_at: number } | null>(null);
+  const [blockers, setBlockers] = useState<string[] | null>(null);
+  const [sensorKey, setSensorKey] = useState<string | null>(null);
   const action = useAction();
   const s = data?.find((x) => x.id === id);
   if (!s) return <Screen title="Store" back><ErrorBanner error={error} /></Screen>;
   const admin = isAdmin();
   const makeCode = () => action.run(async () => setCode(await post(`/admin/stores/${s.id}/enroll-code`)));
   const setDevice = (deviceId: string, active: boolean) => action.run(async () => { await patch(`/admin/devices/${deviceId}`, { active }); await reload(); });
-  const [blockers, setBlockers] = useState<string[] | null>(null);
+  const makeSensorKey = () => action.run(async () => {
+    if (s.has_sensor && !window.confirm("Make a new sensor key? The sensor stops sending until it gets the new key.")) return;
+    setSensorKey((await post<{ key: string }>(`/admin/stores/${s.id}/sensor-key`)).key);
+    await reload();
+  });
   const setStore = (active: boolean) => action.run(async () => {
     if (!active) {
       // Show everything that must be cleared first, instead of one error at a time.
@@ -109,6 +115,18 @@ export function StoreDetail() {
       <Row title="The pump has a litre meter" sub="Start and end of day readings are compared with the slips from this tank."
         right={admin ? <Switch on={!!s.has_meter} label="Pump meter" onChange={setMeter} /> : (s.has_meter ? "Yes" : "No")} />
       {s.has_meter && <MeterReadings storeId={s.id} />}
+      <p className="section">Tank level sensor</p>
+      <Row title={s.has_sensor ? "A level sensor sends readings" : "No level sensor"}
+        sub={s.last_sensor ? `Last reading ${litres(s.last_sensor.level_ml)} · ${ago(s.last_sensor.occurred_at)}. Drops with no slip raise a high alert.` : "Optional. A sensor in the tank posts its level; the server compares it with the slips."}
+        right={admin ? <button className="btn small" disabled={action.busy} onClick={makeSensorKey}>{s.has_sensor ? "New key" : "Connect"}</button> : undefined} />
+      {sensorKey && (
+        <div className="card">
+          <b>Give this key to whoever sets up the sensor</b>
+          <div className="big" style={{ fontSize: 16, wordBreak: "break-all" }}>{sensorKey}</div>
+          <p className="note">Shown once. The sensor posts to /api/v1/sensor/readings with the header "Authorization: Bearer" and this key. See the server README.</p>
+        </div>
+      )}
+      {s.has_sensor && <SensorReadings storeId={s.id} />}
       <p className="section">Barrels</p>
       <Field label="How this store handles barrels" hint="QR tracked: each reusable barrel gets its own label and the storekeeper scans it to say where it is">
         <select value={s.barrel_mode ?? "litres"} disabled={!admin} onChange={(e) => setBarrels(e.target.value)}>
@@ -165,5 +183,20 @@ function MeterReadings({ storeId }: { storeId: string }) {
         })}
       </tbody>
     </table>
+  );
+}
+
+/** Tank sensor levels next to the recorded stock at the same moment. */
+function SensorReadings({ storeId }: { storeId: string }) {
+  const { data } = useLoad<{ tolerance_ml: number; readings: { level_ml: number; occurred_at: number; recorded_ml: number }[] }>(`/admin/stores/${storeId}/sensor?days=3`);
+  if (!data || !data.readings.length) return <p className="note">No readings yet.</p>;
+  return (
+    <>
+      {data.readings.slice(0, 12).map((r) => {
+        const gap = r.level_ml - r.recorded_ml;
+        return <Row key={r.occurred_at} title={`${litres(r.level_ml)} in the tank`} sub={`${when(r.occurred_at)} · recorded ${litres(r.recorded_ml)}`}
+          right={Math.abs(gap) > data.tolerance_ml ? <Badge kind="high">{gap > 0 ? "+" : "−"}{litres(Math.abs(gap))}</Badge> : <Badge kind="ok">OK</Badge>} />;
+      })}
+    </>
   );
 }

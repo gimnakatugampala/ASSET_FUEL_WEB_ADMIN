@@ -3,14 +3,14 @@
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, "") ?? "";
 const KEY = "assetfuel.session";
 
-export type Role = "admin" | "office" | "storekeeper";
-export interface User { id: string; name: string; username: string | null; email: string | null; role: Role; store_id: string | null; active: boolean; has_pin: boolean; notify_email: boolean; last_seen_at: number | null }
+export type Role = "admin" | "office" | "storekeeper" | "station";
+export interface User { id: string; name: string; username: string | null; email: string | null; role: Role; store_id: string | null; active: boolean; has_pin: boolean; notify_email: boolean; station_id?: string | null; phone?: string | null; notify_text?: boolean; last_seen_at: number | null }
 export interface Store { id: string; code: string; name: string; location_code: string; location_name: string; bc_location_code: string | null; fuel: string; capacity_ml: number | null; active: boolean; stock_ml?: number; has_meter?: boolean; barrel_mode?: "disposable" | "litres" | "tracked" }
 export interface MeterReading { id: string; store_id: string; store_code: string | null; reading_ml: number; note: string; recorded_by: string | null; recorded_by_name?: string; occurred_at: number; pumped_ml?: number; issued_ml?: number }
 export interface Device { id: string; name: string; letter: string; active: boolean; last_seen_at: number | null }
-export interface StoreWithDevices extends Store { devices: Device[]; issued_today_ml?: number; last_meter?: MeterReading | null }
+export interface StoreWithDevices extends Store { devices: Device[]; issued_today_ml?: number; last_meter?: MeterReading | null; has_sensor?: boolean; last_sensor?: { level_ml: number; occurred_at: number } | null }
 export interface DashStore extends Store { given_today_ml: number; received_today_ml: number; tablet_last_seen: number | null }
-export interface Asset { id: string; code: string; kind: "vehicle" | "machine"; plate: string; plate_digits: string; asset_type: string; ownership: "company" | "rented"; rental_supplier: string; tank_ml: number | null; home_location_code: string | null; active: boolean; label_printed_at: number | null; label_printed_by: string | null; last_30_days_ml?: number }
+export interface Asset { id: string; code: string; kind: "vehicle" | "machine"; plate: string; plate_digits: string; asset_type: string; ownership: "company" | "rented"; rental_supplier: string; tank_ml: number | null; home_location_code: string | null; fuel_card_no?: string | null; active: boolean; label_printed_at: number | null; label_printed_by: string | null; last_30_days_ml?: number }
 export interface Location { code: string; name: string; active: boolean; from_bc: boolean; receives_barrels: boolean }
 export interface Station { id: string; name: string; branch: string; bc_vendor_no: string; active: boolean }
 export type Kind = "opening" | "receipt" | "issue" | "outside" | "purchase" | "transfer" | "adjustment";
@@ -20,7 +20,15 @@ export interface Alert { id: string; rule: string; severity: "high" | "medium" |
 export interface Count { id: string; slip_no: string; store_id: string; store_code: string | null; store_name?: string; expected_ml: number; counted_ml: number; difference_ml: number; note: string; status: string; occurred_at: number; decision_reason: string; server_stock_ml: number; counted_by_name?: string | null }
 export interface Correction { id: string; movement_id: string; slip_no: string | null; original_ml: number | null; proposed_ml: number; reason: string; status: string; requested_at: number; decision_note: string; requested_by_name?: string | null; effective_ml?: number; movement: Movement }
 export interface BcEntry { entry_no: number; posting_date: string; entry_type: string; document_no: string; external_document_no: string; description: string; location_code: string; quantity_ml: number; movement_id: string | null; match: string }
-export interface ErpStatus { enabled: boolean; go_live: string | null; last_run_at: number | null; last_ok_at: number | null; last_error: string; waiting: number; missing_in_app: number }
+export interface ErpStatus {
+  enabled: boolean; go_live: string | null; last_run_at: number | null; last_ok_at: number | null; last_error: string; waiting: number; missing_in_app: number;
+  purchase_orders?: boolean; drafts?: boolean; drafts_written?: number; drafts_failed?: number; draft_batch?: string;
+}
+export interface ExpectedDelivery {
+  id: string; document_no: string; line_no: number; vendor: string; location_code: string; store_id: string | null; store_code: string | null;
+  outstanding_ml: number; expected_date: string; status: "open" | "received" | "closed"; movement_id: string | null; fetched_at: number | null;
+}
+export interface BcDraftState { status: "written" | "failed"; line_no: number; error: string }
 export interface Dashboard { stores: DashStore[]; outside_today_ml: number; alerts_open: Record<"high" | "medium" | "low", number>; counts_waiting: number; corrections_waiting: number; recent: Movement[]; erp: ErpStatus }
 
 export class ApiError extends Error {
