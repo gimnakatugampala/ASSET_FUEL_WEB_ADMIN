@@ -47,6 +47,11 @@ export default function MovementDetail() {
         ["Storekeeper", m.recorded_by_name],
         ["Time", when(m.occurred_at)],
         ["Reached server", when(m.received_at)],
+        ["Barrels", m.barrel_count ? `${m.barrel_count} × ${litres(m.barrel_size_ml ?? 0)} (hold ${litres(m.barrel_count * (m.barrel_size_ml ?? 0))})` : null],
+        ["Seals", m.barrel_count ? (m.seal_from ? `${m.seal_from} to ${m.seal_to}` : "None recorded") : null],
+        ["Barrels arrived", m.barrels_arrived != null ? String(m.barrels_arrived) : null],
+        ["Seals on arrival", m.seals_ok == null ? null : m.seals_ok ? "All there, unbroken" : `Broken or missing: ${m.seal_note || "not listed"}`],
+        ["Dip checks", m.dips && m.dips.length ? m.dips.map((d) => `${d.seal}: ${litres(d.litres_ml)}`).join(" · ") : null],
         ["Note", m.note],
         ["ERP", <span key="erp"><ErpBadge m={m} />{m.erp_document_no ? ` ${m.erp_document_no}` : ""}</span>],
       ]} />
