@@ -22,6 +22,7 @@ export default function Setup() {
       <p className="section">Reports and rules</p>
       <Row icon="chart" to="/setup/reports" title="Reports and Excel export" sub="Fuel issued by vehicle, store, site or day" />
       <Row icon="sliders" to="/setup/settings" title="Rules and slip" sub="Alert limits, quick litres, printed slip header" />
+      {admin && <Row icon="erp" to="/setup/dynamics" title="Dynamics" sub="Server link and sign-in, purchase orders, draft GIN and GRN" />}
       <p className="section">You</p>
       <Row icon="key" to="/setup/account" title={user?.name ?? "Account"} sub={`${user?.role === "admin" ? "Admin" : "Office"} · change password`} />
       <Row icon="logout" onClick={signOut} title="Sign out" right={<span />} />

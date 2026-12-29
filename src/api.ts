@@ -23,14 +23,22 @@ export interface Count { id: string; slip_no: string; store_id: string; store_co
 export interface Correction { id: string; movement_id: string; slip_no: string | null; original_ml: number | null; proposed_ml: number; reason: string; status: string; requested_at: number; decision_note: string; requested_by_name?: string | null; effective_ml?: number; movement: Movement }
 export interface BcEntry { entry_no: number; posting_date: string; entry_type: string; document_no: string; external_document_no: string; description: string; location_code: string; quantity_ml: number; movement_id: string | null; match: string }
 export interface ErpStatus {
-  enabled: boolean; go_live: string | null; last_run_at: number | null; last_ok_at: number | null; last_error: string; waiting: number; missing_in_app: number;
+  enabled: boolean; company?: string; go_live: string | null; last_run_at: number | null; last_ok_at: number | null; last_error: string; waiting: number; missing_in_app: number;
   purchase_orders?: boolean; drafts?: boolean; drafts_written?: number; drafts_failed?: number; draft_batch?: string;
 }
 export interface ExpectedDelivery {
   id: string; document_no: string; line_no: number; vendor: string; location_code: string; store_id: string | null; store_code: string | null;
   outstanding_ml: number; expected_date: string; status: "open" | "received" | "closed"; movement_id: string | null; fetched_at: number | null;
 }
-export interface BcDraftState { status: "written" | "failed"; line_no: number; error: string }
+export interface BcDraftState { status: "written" | "failed"; line_no: number; batch?: string; error: string }
+/** The Dynamics link as the server holds it. The password itself is never sent to the browser. */
+export interface DynamicsConnection {
+  source: "saved" | "server" | "none"; has_password: boolean; password_lost: boolean; password_survives_restart: boolean; today: string;
+  enabled: boolean; server_url: string; company: string; auth: "basic" | "ntlm"; username: string; item_no: string;
+  locations_service: string; ledger_service: string; read_orders: boolean; orders_service: string;
+  send_drafts: boolean; draft_service: string; draft_template: string; draft_batch: string; draft_issues: boolean; draft_receipts: boolean; go_live: string;
+}
+export interface DynamicsTest { ok: boolean; steps: { name: string; ok: boolean; message: string }[]; companies: string[] }
 export interface Dashboard { stores: DashStore[]; outside_today_ml: number; alerts_open: Record<"high" | "medium" | "low", number>; counts_waiting: number; corrections_waiting: number; recent: Movement[]; erp: ErpStatus }
 
 export class ApiError extends Error {

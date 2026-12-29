@@ -78,7 +78,7 @@ const NAV: [string, string, string][] = [["/live", "live", "Live"], ["/alerts", 
 const SETUP_LINKS: [string, string, string][] = [
   ["/setup/assets?kind=vehicle", "truck", "Vehicles"], ["/setup/assets?kind=machine", "machine", "Machines"],
   ["/setup/stores", "store", "Stores and tablets"], ["/setup/barrels", "qr", "Barrel register"], ["/setup/people", "user", "People"],
-  ["/setup/reports", "chart", "Reports"], ["/setup/settings", "sliders", "Rules and slip"],
+  ["/setup/reports", "chart", "Reports"], ["/setup/settings", "sliders", "Rules and slip"], ["/setup/dynamics", "erp", "Dynamics"],
 ];
 
 function Count({ n }: { n: number }) {
@@ -120,7 +120,7 @@ export function Sidebar({ alerts, user, onSignOut }: { alerts: number; user: { n
         ))}
         <div className="side-group">
           <span className="side-heading">Setup shortcuts</span>
-          {SETUP_LINKS.map(([to, icon, label]) => {
+          {SETUP_LINKS.filter(([to]) => to !== "/setup/dynamics" || user?.role === "admin").map(([to, icon, label]) => {
             const active = to.includes("?") ? here.startsWith(to) : pathname.startsWith(to);
             return (
               <Link key={to} to={to} className={`side-sub${active ? " active" : ""}`}>
