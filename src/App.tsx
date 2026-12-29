@@ -18,6 +18,7 @@ import Barrels, { BarrelDetail } from "./pages/Barrels";
 import People, { PersonForm } from "./pages/People";
 import Stations, { Locations } from "./pages/Places";
 import SettingsPage from "./pages/Settings";
+import Dynamics from "./pages/Dynamics";
 import Reports from "./pages/Reports";
 import ImportAssets from "./pages/ImportAssets";
 import Account from "./pages/Account";
@@ -82,6 +83,7 @@ export default function App() {
         <Route path="/setup/stations" element={<Stations />} />
         <Route path="/setup/locations" element={<Locations />} />
         <Route path="/setup/settings" element={<SettingsPage />} />
+        {isAdmin() && <Route path="/setup/dynamics" element={<Dynamics />} />}
         <Route path="/setup/reports" element={<Reports />} />
         <Route path="/setup/import" element={<ImportAssets />} />
         <Route path="/setup/account" element={<Account />} />

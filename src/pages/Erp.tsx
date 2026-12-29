@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { download, post, type BcDraftState, type BcEntry, type ErpStatus, type ExpectedDelivery, type Movement } from "../api";
 import { ago, isoDay, litres, target, when } from "../format";
 import { isAdmin } from "../App";
@@ -36,9 +36,11 @@ export default function Erp() {
           ) : (
             <>
               <b>Business Central link is off</b>
-              <p className="note">Slips still wait here until the office links the BC document number by hand. See server/README.md to switch on the automatic check.</p>
+              <p className="note">Slips still wait here until the office links the BC document number by hand.{isAdmin() ? " Add the Dynamics server link to do it automatically." : " An admin can switch on the automatic link."}</p>
             </>
           )}
+          {s.enabled && s.company && <p className="note">Company: {s.company}</p>}
+          {isAdmin() && !s.enabled && <Link className="btn small" to="/setup/dynamics">Set up the Dynamics link</Link>}
           {s.enabled && isAdmin() && <button className="btn small" disabled={action.busy} onClick={sync}>{action.busy ? "Reading BC…" : "Read BC now"}</button>}
         </div>
       )}
@@ -47,7 +49,7 @@ export default function Erp() {
       {data && tab === "waiting" && (data.waiting.length ? data.waiting.map((m) => (
         <div key={m.id} className="cell stack">
           <MovementRow m={m} erp />
-          {m.bc_draft && <p className="note draft-note">{m.bc_draft.status === "written" ? `Draft line ${m.bc_draft.line_no} is in BC, waiting to be posted.` : `Draft line not written: ${m.bc_draft.error}`}</p>}
+          {m.bc_draft && <p className="note draft-note">{m.bc_draft.status === "written" ? `Draft line ${m.bc_draft.line_no} is in BC${m.bc_draft.batch ? `, batch ${m.bc_draft.batch}` : ""}, waiting to be posted.` : `Draft line not written: ${m.bc_draft.error}`}</p>}
         </div>
       )) : <Empty>Every slip is posted.</Empty>)}
       {data && tab === "orders" && ((data.expected_deliveries ?? []).length ? (data.expected_deliveries ?? []).map((d) => (

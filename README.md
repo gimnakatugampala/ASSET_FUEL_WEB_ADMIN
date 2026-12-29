@@ -56,4 +56,4 @@ Each page picks its layout with `<Screen layout="grid" | "form" | "detail" | "wi
 | Live | Today's litres and stock, review banner, latest entries. Entry detail with the receipt photo. Vehicle or machine history |
 | Alerts | Needs review and Done. Stock count approval or recount. Correction or receipt difference. Close an alert with a note |
 | ERP | BC link status, Read BC now, Awaiting, Posted, and In BC but not in app. Link a BC document number. Link a BC entry to a slip. Excel export |
-| Setup | Vehicles and machines (filters, on/off, add, edit). Excel import. QR label sheets. Stores and tablet setup codes. People and PINs. Outside stations. Locations. Reports. Alert rules. Your account |
+| Setup | Vehicles and machines (filters, on/off, add, edit). Excel import. QR label sheets. Stores and tablet setup codes. People and PINs. Outside stations. Locations. Reports. Alert rules. Dynamics link: server, sign-in, test, purchase orders and draft entries (admin only). Your account |
